@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN, ENUM_PROPERTIES, EnumProperty
 from .controller import X20MaxController, X20MaxError
 from .entity import X20MaxEntity
+from .messages import text
 
 
 async def async_setup_entry(
@@ -57,7 +58,9 @@ class X20MaxSelect(X20MaxEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         if option not in self.description.options:
-            raise X20MaxError(f"Unknown option: {option}")
+            raise X20MaxError(
+                text(self.hass.config.language, "unknown_option", option=option)
+            )
         await self.controller.async_set_property(
             self.description.ref, self.description.options[option]
         )

@@ -227,11 +227,22 @@ async def test_error_status_stops_waiting(
     assert cloud.confirm_snapshots == []
 
 
-async def test_other_action_code_is_an_error(hass, cloud, loaded) -> None:
+@pytest.mark.parametrize(
+    ("language", "message"),
+    [
+        ("pl", "Akcja MIoT 2.16 nie powiodła się: kod -1"),
+        ("en", "MIoT action 2.16 failed: code -1"),
+        ("fr", "L'action MIoT 2.16 a échoué : code -1"),
+    ],
+)
+async def test_other_action_code_is_an_error(
+    hass, cloud, loaded, language, message
+) -> None:
+    hass.config.language = language
     cloud.action_code = -1
     with pytest.raises(HomeAssistantError) as info:
         await clean_rooms(hass, [13])
-    assert str(info.value) == "Akcja MIoT 2.16 nie powiodła się: kod -1"
+    assert str(info.value) == message
 
 
 async def test_raw_room_action_is_not_confirmed(hass, cloud, loaded) -> None:

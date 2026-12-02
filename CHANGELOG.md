@@ -13,6 +13,10 @@
   one short step (press, 0.6 s, release) through MIoT 2.26 with the
   button-type 2.39 codes; remote mode 2.28 is entered first when no move
   was sent in the last minute. The model spec has no "backward" code.
+- Technical messages (cloud and MIoT errors, log lines, service errors)
+  follow the Home Assistant language: English, Polish or French, from one
+  catalog in `messages.py`. They were Polish or English before, whatever the
+  language; English is now the default for other languages.
 
 ## 1.1.9 - 2026-10-17
 

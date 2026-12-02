@@ -106,6 +106,7 @@ async def test_error_text_never_contains_refresh_token(
 
 
 async def test_timeout_has_a_readable_text(hass, aioclient_mock) -> None:
+    hass.config.language = "pl"
     aioclient_mock.get(TOKEN_URL, side_effect=Replies(TimeoutError()))
     with pytest.raises(X20MaxCloudError) as err:
         await make_cloud(hass)._async_ensure_token()
@@ -205,6 +206,7 @@ async def test_initialize_uses_the_private_store(hass, hass_storage) -> None:
 
 
 async def test_action_code_is_raised(hass, aioclient_mock) -> None:
+    hass.config.language = "pl"
     aioclient_mock.post(
         re.compile("/miotspec/action"),
         json={"code": 0, "result": {"code": -704083036}},
@@ -303,6 +305,7 @@ async def test_list_robots_only_x20_max(hass, aioclient_mock) -> None:
 
 
 async def test_connection_error_text(hass, aioclient_mock) -> None:
+    hass.config.language = "pl"
     aioclient_mock.post(
         re.compile("/miotspec/prop/get"),
         exc=aiohttp.ClientConnectionError("boom"),

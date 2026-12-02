@@ -20,6 +20,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
 from .const import MODEL, PropertyRef
+from .messages import text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,8 +49,12 @@ class X20MaxAuthError(X20MaxCloudError):
 class X20MaxActionError(X20MaxCloudError):
     """A MIoT action was delivered but the device returned a non-zero code."""
 
-    def __init__(self, siid: int, aiid: int, code: Any) -> None:
-        super().__init__(f"Akcja MIoT {siid}.{aiid}: kod {code}")
+    def __init__(
+        self, siid: int, aiid: int, code: Any, language: str | None = None
+    ) -> None:
+        super().__init__(
+            text(language, "action_code", siid=siid, aiid=aiid, code=code)
+        )
         self.siid = siid
         self.aiid = aiid
         self.code = code
@@ -93,6 +98,10 @@ class X20MaxCloud:
         self._auth_lock = asyncio.Lock()
 
     @property
+    def _language(self) -> str | None:
+        return getattr(self.hass.config, "language", None)
+
+    @property
     def ready(self) -> bool:
         return bool(
             self.auth.get("access_token") and self.auth.get("refresh_token")
@@ -105,9 +114,7 @@ class X20MaxCloud:
             self.server = str(stored.get("server") or "de")
             self.auth = dict(stored["auth"])
         elif not await self._async_import_bootstrap():
-            raise X20MaxAuthError(
-                "Brak danych OAuth. Najpierw zaloguj konto Xiaomi."
-            )
+            raise X20MaxAuthError(text(self._language, "oauth_missing_login"))
         await self._async_ensure_token()
 
     async def async_reimport(self) -> None:
@@ -121,7 +128,7 @@ class X20MaxCloud:
         async with self._auth_lock:
             if not await self._async_import_bootstrap(force=True):
                 raise X20MaxAuthError(
-                    "Brak danych OAuth integracji Xiaomi Home"
+                    text(self._language, "oauth_missing_xiaomi_home")
                 )
         await self._async_ensure_token()
 
@@ -146,9 +153,7 @@ class X20MaxCloud:
             return False
         self.server, self.auth = server, dict(auth)
         await self._async_save()
-        _LOGGER.info(
-            "Imported Xiaomi OAuth grant into the independent X20 Max store"
-        )
+        _LOGGER.info(text(self._language, "oauth_imported"))
         return True
 
     async def _async_save(self) -> None:
@@ -178,7 +183,7 @@ class X20MaxCloud:
 
     async def _async_ensure_token(self, *, force: bool = False) -> None:
         if not self.ready:
-            raise X20MaxAuthError("Brak danych OAuth Xiaomi")
+            raise X20MaxAuthError(text(self._language, "oauth_missing"))
         if not force and self._token_valid():
             return
         async with self._auth_lock:
@@ -215,25 +220,24 @@ class X20MaxCloud:
                 body = await response.json(content_type=None)
         except TimeoutError as err:
             raise X20MaxCloudError(
-                "Odświeżenie OAuth Xiaomi: przekroczono czas oczekiwania"
+                text(self._language, "oauth_refresh_timeout")
             ) from err
         except (aiohttp.ClientError, ValueError) as err:
             # Never include str(err): aiohttp response errors carry the full
             # request URL, which contains the refresh token.
             raise X20MaxCloudError(
-                "Odświeżenie OAuth Xiaomi nie powiodło się "
-                f"({type(err).__name__})"
+                text(
+                    self._language, "oauth_refresh_failed", error=type(err).__name__
+                )
             ) from err
         if status not in (200, 400, 401, 403):
             # Server errors, rate limiting and similar are transient; only
             # an explicit refusal means the grant itself is no longer valid.
             raise X20MaxCloudError(
-                f"Odświeżenie OAuth Xiaomi: HTTP {status}"
+                text(self._language, "oauth_refresh_http", status=status)
             )
         if status == 200 and not isinstance(body, dict):
-            raise X20MaxCloudError(
-                "Odświeżenie OAuth Xiaomi: nieprawidłowa odpowiedź"
-            )
+            raise X20MaxCloudError(text(self._language, "oauth_refresh_invalid"))
         result = body.get("result") if isinstance(body, dict) else None
         if (
             status != 200
@@ -242,7 +246,7 @@ class X20MaxCloud:
             or not isinstance(result, dict)
             or not result.get("access_token")
         ):
-            raise X20MaxAuthError("Xiaomi odrzuciło odświeżenie danych OAuth")
+            raise X20MaxAuthError(text(self._language, "oauth_refresh_rejected"))
         self.auth.update(result)
         self.auth["expires_ts"] = int(
             time.time()
@@ -264,23 +268,29 @@ class X20MaxCloud:
                 status = response.status
                 body = await response.json(content_type=None)
         except TimeoutError as err:
-            raise X20MaxCloudError(
-                "Xiaomi Cloud: przekroczono czas oczekiwania"
-            ) from err
+            raise X20MaxCloudError(text(self._language, "cloud_timeout")) from err
         except (aiohttp.ClientError, ValueError) as err:
             raise X20MaxCloudError(
-                f"Błąd połączenia z Xiaomi Cloud ({type(err).__name__})"
+                text(
+                    self._language,
+                    "cloud_connection_error",
+                    error=type(err).__name__,
+                )
             ) from err
         if status == 401 and retry_auth:
             await self._async_ensure_token(force=True)
             return await self._async_post(path, data, retry_auth=False)
         if status != 200:
-            raise X20MaxCloudError(f"Xiaomi Cloud zwróciło HTTP {status}")
+            raise X20MaxCloudError(text(self._language, "cloud_http", status=status))
         if not isinstance(body, dict) or body.get("code") != 0:
-            message = body.get("message", "nieznany błąd") if isinstance(
-                body, dict
-            ) else "nieprawidłowa odpowiedź"
-            raise X20MaxCloudError(f"Xiaomi Cloud: {message}")
+            message = (
+                body.get("message", text(self._language, "cloud_unknown_error"))
+                if isinstance(body, dict)
+                else text(self._language, "cloud_invalid_response")
+            )
+            raise X20MaxCloudError(
+                text(self._language, "cloud_error", message=message)
+            )
         return body
 
     async def async_get_properties(
@@ -323,7 +333,13 @@ class X20MaxCloud:
         result = (body.get("result") or [{}])[0]
         if result.get("code", 0) != 0:
             raise X20MaxCloudError(
-                f"MIoT {ref.siid}.{ref.piid}: kod {result.get('code')}"
+                text(
+                    self._language,
+                    "property_code",
+                    siid=ref.siid,
+                    piid=ref.piid,
+                    code=result.get("code"),
+                )
             )
 
     async def async_action(
@@ -352,7 +368,7 @@ class X20MaxCloud:
         result = body.get("result") or {}
         code = result.get("code", 0)
         if code != 0:
-            raise X20MaxActionError(siid, aiid, code)
+            raise X20MaxActionError(siid, aiid, code, self._language)
         return result
 
     async def _async_device_list(self, dids: list[str]) -> list[dict[str, Any]]:

@@ -25,6 +25,7 @@ from .const import (
 )
 from .controller import X20MaxController, X20MaxError
 from .entity import X20MaxEntity
+from .messages import text
 
 
 async def async_setup_entry(
@@ -133,7 +134,7 @@ class X20MaxVacuum(X20MaxEntity, StateVacuumEntity):
         current_location = self.controller.current_location()
         return {
             "model": "xiaomi.vacuum.d109gl",
-            "transport": "Xiaomi Cloud OAuth (niezależny)",
+            "transport": text(self.hass.config.language, "transport"),
             "rooms": rooms,
             "room_names": [room["name"] for room in rooms],
             "room_ids": [room["id"] for room in rooms],
@@ -202,7 +203,9 @@ class X20MaxVacuum(X20MaxEntity, StateVacuumEntity):
         self, fan_speed: str, **kwargs: Any
     ) -> None:
         if fan_speed not in SUCTION_LEVELS:
-            raise X20MaxError(f"Unknown suction level: {fan_speed}")
+            raise X20MaxError(
+                text(self.hass.config.language, "unknown_suction", level=fan_speed)
+            )
         await self.controller.async_set_property(
             PropertyRef(2, 9), SUCTION_LEVELS[fan_speed]
         )
@@ -248,4 +251,6 @@ class X20MaxVacuum(X20MaxEntity, StateVacuumEntity):
             )
             await self.controller.async_action(ActionRef(2, 1))
             return
-        raise X20MaxError(f"Unknown X20 Max command: {command}")
+        raise X20MaxError(
+            text(self.hass.config.language, "unknown_command", command=command)
+        )

@@ -47,6 +47,7 @@ from .const import (
     fault_description,
     localize,
 )
+from .messages import text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -102,10 +103,18 @@ class X20MaxValidationError(X20MaxError, ServiceValidationError):
     """Invalid input supplied by the user (unknown room, empty list)."""
 
 
-def _action_error_message(ref: ActionRef, err: X20MaxCloudError) -> str:
+def _action_error_message(
+    ref: ActionRef, err: X20MaxCloudError, language: str | None
+) -> str:
     if isinstance(err, X20MaxActionError):
-        return f"Akcja MIoT {ref.siid}.{ref.aiid} nie powiodła się: kod {err.code}"
-    return f"Akcja MIoT {ref.siid}.{ref.aiid} nie powiodła się: {err}"
+        return text(
+            language,
+            "action_failed_code",
+            siid=ref.siid,
+            aiid=ref.aiid,
+            code=err.code,
+        )
+    return text(language, "action_failed", siid=ref.siid, aiid=ref.aiid, error=err)
 
 
 class X20MaxController:
@@ -136,7 +145,7 @@ class X20MaxController:
         """Fetch the first complete snapshot and start polling."""
         if self.entry.data.get("model", MODEL) != MODEL:
             raise X20MaxNotReady(
-                f"Ta integracja obsługuje wyłącznie model {MODEL}"
+                text(self._language, "unsupported_model", model=MODEL)
             )
         try:
             await self.async_refresh()
@@ -216,9 +225,7 @@ class X20MaxController:
                     self.did, POLL_PROPERTIES
                 )
                 if not values:
-                    raise X20MaxCloudError(
-                        "Xiaomi Cloud nie zwróciło żadnych danych"
-                    )
+                    raise X20MaxCloudError(text(self._language, "cloud_no_data"))
             except X20MaxAuthError as err:
                 self._record_failure(err)
                 self._notify()
@@ -232,8 +239,7 @@ class X20MaxController:
             self._last_success = time_module.monotonic()
             if self._failures:
                 _LOGGER.info(
-                    "%s: Xiaomi Cloud is responding again after %s failed "
-                    "requests",
+                    text(self._language, "log_cloud_back"),
                     self.name,
                     self._failures,
                 )
@@ -253,14 +259,13 @@ class X20MaxController:
         self._retry_at = time_module.monotonic() + delay - 1
         if self._failures == 1:
             _LOGGER.warning(
-                "%s: Xiaomi Cloud request failed (%s); retrying with backoff",
+                text(self._language, "log_cloud_failed"),
                 self.name,
                 err,
             )
         else:
             _LOGGER.debug(
-                "%s: Xiaomi Cloud request failed again (%s), next attempt in "
-                "%.0f s",
+                text(self._language, "log_cloud_failed_again"),
                 self.name,
                 err,
                 delay,
@@ -279,15 +284,19 @@ class X20MaxController:
         try:
             online = await self.cloud.async_get_online(self.did)
         except X20MaxCloudError as err:
-            _LOGGER.debug("%s: online check failed: %s", self.name, err)
+            _LOGGER.debug(
+                text(self._language, "log_online_check_failed"), self.name, err
+            )
             return
         if online is None:
             return
         if self._online is not None and online != self._online:
             _LOGGER.info(
-                "%s: Xiaomi reports the robot %s",
+                text(
+                    self._language,
+                    "log_robot_online" if online else "log_robot_offline",
+                ),
                 self.name,
-                "online" if online else "offline",
             )
         self._online = online
 
@@ -324,7 +333,13 @@ class X20MaxController:
             await self.cloud.async_set_property(self.did, ref, value)
         except X20MaxCloudError as err:
             raise X20MaxError(
-                f"Ustawienie MIoT {ref.siid}.{ref.piid} nie powiodło się: {err}"
+                text(
+                    self._language,
+                    "set_property_failed",
+                    siid=ref.siid,
+                    piid=ref.piid,
+                    error=err,
+                )
             ) from err
         self._values[ref] = value
         self._notify()
@@ -338,7 +353,9 @@ class X20MaxController:
                 self.did, ref.siid, ref.aiid, inputs or []
             )
         except X20MaxCloudError as err:
-            raise X20MaxError(_action_error_message(ref, err)) from err
+            raise X20MaxError(
+                _action_error_message(ref, err, self._language)
+            ) from err
         self._schedule_delayed_refresh()
         return result.get("out") or []
 
@@ -440,6 +457,10 @@ class X20MaxController:
             name = str(room.get("name") or self._room_label(room_id))
             result.append({"id": room_id, "name": name})
         return result
+
+    @property
+    def _language(self) -> str | None:
+        return getattr(self.hass.config, "language", None)
 
     def _room_label(self, room_id: int) -> str:
         """Label of a room the map gives no name (Polish label kept for English)."""
@@ -776,7 +797,9 @@ class X20MaxController:
                 )
             )
         except X20MaxCloudError as err:
-            _LOGGER.debug("%s: baseline read failed: %s", self.name, err)
+            _LOGGER.debug(
+                text(self._language, "log_baseline_failed"), self.name, err
+            )
         baseline_status = self._status_int()
         baseline_task = self.value_for_property(CURRENT_TASK_PROPERTY)
 
@@ -795,14 +818,14 @@ class X20MaxController:
         except X20MaxActionError as err:
             if err.code != ROOM_CLEAN_UNCONFIRMED_CODE:
                 raise X20MaxError(
-                    _action_error_message(ROOM_CLEAN_ACTION, err)
+                    _action_error_message(ROOM_CLEAN_ACTION, err, self._language)
                 ) from err
             await self._async_confirm_room_clean(
                 room_ids, baseline_status, baseline_task
             )
         except X20MaxCloudError as err:
             raise X20MaxError(
-                _action_error_message(ROOM_CLEAN_ACTION, err)
+                _action_error_message(ROOM_CLEAN_ACTION, err, self._language)
             ) from err
         self._schedule_delayed_refresh()
 
@@ -846,7 +869,9 @@ class X20MaxController:
                     self.did, START_CONFIRM_PROPERTIES
                 )
             except X20MaxCloudError as err:
-                _LOGGER.debug("%s: start check failed: %s", self.name, err)
+                _LOGGER.debug(
+                    text(self._language, "log_start_check_failed"), self.name, err
+                )
                 continue
             if not values:
                 continue

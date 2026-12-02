@@ -12,6 +12,7 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigFlowResult
 
 from .cloud import X20MaxAuthError, X20MaxCloud, X20MaxCloudError
+from .messages import text
 from .const import (
     CLOUD_DATA_KEY,
     CONF_DID,
@@ -111,7 +112,10 @@ class X20MaxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except X20MaxAuthError:
                 errors["base"] = "reauth_failed"
             except X20MaxCloudError as err:
-                _LOGGER.debug("Re-authentication check failed: %s", err)
+                _LOGGER.debug(
+                    text(self.hass.config.language, "log_reauth_check_failed"),
+                    err,
+                )
                 errors["base"] = "cannot_connect"
             else:
                 if not any(

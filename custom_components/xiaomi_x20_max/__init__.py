@@ -23,6 +23,7 @@ from homeassistant.helpers import (
 )
 
 from .cloud import X20MaxAuthError, X20MaxCloud, X20MaxCloudError
+from .messages import text
 from .const import (
     CLEANING_MODES,
     CLOUD_DATA_KEY,
@@ -69,7 +70,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
             await cloud.async_initialize()
         except X20MaxCloudError as err:
             # Entries retry (or ask for re-authentication) on their own.
-            _LOGGER.warning("X20 Max OAuth is not ready: %s", err)
+            _LOGGER.warning(text(hass.config.language, "log_oauth_not_ready"), err)
     if not hass.services.has_service(DOMAIN, SERVICE_CLEAN_ROOMS):
         _async_register_services(hass)
     return True
@@ -87,7 +88,11 @@ async def async_migrate_entry(
         await cloud.async_initialize()
     robots = await cloud.async_list_robots()
     if not robots:
-        _LOGGER.error("No %s devices found while migrating %s", MODEL, entry.title)
+        _LOGGER.error(
+            text(hass.config.language, "log_no_devices_migrating"),
+            MODEL,
+            entry.title,
+        )
         return False
 
     source_id = entry.data.get(CONF_SOURCE_ENTITY_ID)
@@ -113,8 +118,7 @@ async def async_migrate_entry(
         )
     if robot is None:
         _LOGGER.error(
-            "Could not match legacy X20 Max entry %s to a cloud device",
-            entry.title,
+            text(hass.config.language, "log_migration_no_match"), entry.title
         )
         return False
 
@@ -130,7 +134,7 @@ async def async_migrate_entry(
         unique_id=robot["did"],
         version=2,
     )
-    _LOGGER.info("Migrated %s to standalone X20 Max transport", robot["name"])
+    _LOGGER.info(text(hass.config.language, "log_migrated"), robot["name"])
     return True
 
 
@@ -172,11 +176,13 @@ def _controllers_from_call(
     for entity_id in call.data[ATTR_ENTITY_ID]:
         item = registry.async_get(entity_id)
         if item is None or item.config_entry_id is None:
-            raise ServiceValidationError(f"Unknown X20 Max entity: {entity_id}")
+            raise ServiceValidationError(
+                text(hass.config.language, "unknown_entity", entity_id=entity_id)
+            )
         controller = hass.data[DOMAIN].get(item.config_entry_id)
         if controller is None:
             raise ServiceValidationError(
-                f"{entity_id} does not belong to this integration"
+                text(hass.config.language, "foreign_entity", entity_id=entity_id)
             )
         if controller not in controllers:
             controllers.append(controller)
