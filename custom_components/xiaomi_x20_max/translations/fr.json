@@ -1,0 +1,323 @@
+{
+  "title": "X20 Max (Smart Service)",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choisir un X20 Max",
+        "description": "Choisissez un X20 Max détecté par le client cloud indépendant de l'intégration.",
+        "data": {
+          "did": "X20 Max"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnecter le compte Xiaomi",
+        "description": "Xiaomi a refusé l'autorisation OAuth utilisée par cette intégration. Elle utilise la connexion de l'intégration officielle Xiaomi Home et n'a pas de connexion propre.\n\n1. Ouvrez Xiaomi Home dans Paramètres → Appareils et services et reconnectez-vous (Reconfigurer) avec le même compte Xiaomi et la même région.\n2. Revenez ici et choisissez Valider pour importer la nouvelle autorisation."
+      }
+    },
+    "error": {
+      "invalid_device": "L'appareil choisi n'est pas un Xiaomi Robot Vacuum X20 Max.",
+      "reauth_failed": "Xiaomi Home n'a pas de connexion valide pour ce compte. Reconnectez-vous d'abord dans l'intégration Xiaomi Home, puis réessayez.",
+      "cannot_connect": "Impossible de se connecter au cloud Xiaomi. Réessayez plus tard.",
+      "robot_not_found": "Ce robot est introuvable sur le compte Xiaomi connecté dans Xiaomi Home."
+    },
+    "abort": {
+      "already_configured": "Ce robot est déjà configuré.",
+      "no_devices": "Aucun Xiaomi Robot Vacuum X20 Max trouvé sur ce compte.",
+      "no_auth": "Les identifiants OAuth Xiaomi indépendants ne sont pas disponibles.",
+      "reauth_successful": "Reconnexion réussie."
+    }
+  },
+  "exceptions": {
+    "room_map_unavailable": {
+      "message": "Le robot n'a pas transmis la liste des pièces de sa carte active, les identifiants de pièce ne peuvent donc pas être vérifiés. Attendez que la carte soit chargée dans l'appli Xiaomi Home et réessayez."
+    },
+    "no_rooms": { "message": "Il faut au moins une pièce." },
+    "unknown_room_id": {
+      "message": "La pièce {room_id} n'est pas sur la carte active du robot. Consultez le capteur Pièces pour connaître les identifiants actuels."
+    },
+    "unknown_room_name": {
+      "message": "La pièce « {room_name} » n'est pas sur la carte active du robot. Consultez le capteur Pièces pour connaître les noms actuels."
+    },
+    "room_clean_not_started": {
+      "message": "Le robot n'a pas commencé le nettoyage de {rooms} (état MIoT {status}, codes d'erreur : {faults}). Vérifiez les réservoirs d'eau, la station et le robot dans l'appli Xiaomi Home."
+    }
+  },
+  "entity": {
+    "vacuum": {
+      "vacuum": {
+        "name": "Commande"
+      }
+    },
+    "sensor": {
+      "battery": { "name": "Batterie" },
+      "cleaning_area": { "name": "Surface nettoyée en cours" },
+      "cleaning_time": { "name": "Durée du nettoyage en cours" },
+      "last_clean": { "name": "Dernier nettoyage" },
+      "total_cleaning_area": { "name": "Surface nettoyée totale" },
+      "total_cleaning_time": { "name": "Durée de nettoyage totale" },
+      "total_cleaning_count": { "name": "Nombre total de nettoyages" },
+      "mop_life": { "name": "Durée de vie des serpillières" },
+      "main_brush_life": { "name": "Durée de vie de la brosse principale" },
+      "side_brush_life": { "name": "Durée de vie de la brosse latérale" },
+      "filter_life": { "name": "Durée de vie du filtre" },
+      "detergent_level": { "name": "Niveau de détergent" },
+      "dust_bag_life": { "name": "Durée de vie du sac à poussière" },
+      "faults": { "name": "Erreurs" },
+      "rooms": { "name": "Pièces" },
+      "current_location": { "name": "Position actuelle" },
+      "station_alerts": { "name": "Alertes de la station" }
+    },
+    "number": {
+      "volume": { "name": "Volume de la voix" },
+      "mop_wash_interval": { "name": "Intervalle de lavage des serpillières" }
+    },
+    "select": {
+      "cleaning_mode": {
+        "name": "Mode de nettoyage",
+        "state": {
+          "vacuum": "Aspiration",
+          "mop": "Lavage",
+          "vacuum_and_mop": "Aspiration et lavage",
+          "vacuum_then_mop": "Aspiration puis lavage"
+        }
+      },
+      "cleaning_passes": {
+        "name": "Nombre de passages",
+        "state": { "one": "Une fois", "two": "Deux fois", "three": "Trois fois" }
+      },
+      "suction_power": {
+        "name": "Puissance d'aspiration",
+        "state": {
+          "silent": "Silencieux",
+          "standard": "Standard",
+          "strong": "Fort",
+          "turbo": "Turbo"
+        }
+      },
+      "mop_water_level": {
+        "name": "Débit d'eau des serpillières",
+        "state": { "off": "Arrêt", "low": "Faible", "medium": "Moyen", "high": "Élevé" }
+      },
+      "mop_wash_frequency": {
+        "name": "Déclenchement du lavage des serpillières",
+        "state": {
+          "by_room": "Par pièce",
+          "by_area": "Par surface",
+          "by_time": "Par durée"
+        }
+      },
+      "mop_wash_intensity": {
+        "name": "Intensité du lavage des serpillières",
+        "state": {
+          "deep": "En profondeur",
+          "daily": "Quotidien",
+          "water_saving": "Économie d'eau"
+        }
+      },
+      "drying_time": {
+        "name": "Durée de séchage des serpillières",
+        "state": {
+          "two_hours": "2 heures",
+          "three_hours": "3 heures",
+          "four_hours": "4 heures"
+        }
+      },
+      "dust_collection_frequency": {
+        "name": "Fréquence de vidage de la poussière",
+        "state": {
+          "once": "Une fois",
+          "twice": "Deux fois",
+          "three_times": "Trois fois"
+        }
+      },
+      "mop_water_no_tank": {
+        "name": "Mode d'eau des serpillières",
+        "state": { "daily": "Quotidien", "deep": "En profondeur" }
+      },
+      "mop_wash_area": {
+        "name": "Surface entre deux lavages des serpillières",
+        "state": {
+          "five_m2": "5 m²",
+          "eight_m2": "8 m²",
+          "ten_m2": "10 m²",
+          "fifteen_m2": "15 m²",
+          "twenty_m2": "20 m²",
+          "twenty_five_m2": "25 m²"
+        }
+      },
+      "carpet_cleaning": {
+        "name": "Nettoyage des tapis",
+        "state": {
+          "adaptive": "Adaptatif",
+          "avoid": "Éviter",
+          "ignore": "Ignorer",
+          "cross": "Traverser"
+        }
+      },
+      "cleaning_route": {
+        "name": "Parcours de nettoyage",
+        "state": { "quick": "Rapide", "daily": "Quotidien", "careful": "Minutieux" }
+      },
+      "obstacle_avoidance": {
+        "name": "Évitement des obstacles",
+        "state": {
+          "fewer_collisions": "Moins de collisions",
+          "high_coverage": "Meilleure couverture"
+        }
+      },
+      "edge_mop_frequency": {
+        "name": "Fréquence du lavage des bords",
+        "state": {
+          "every_time": "À chaque nettoyage",
+          "every_seven_runs": "Tous les 7 nettoyages"
+        }
+      },
+      "dust_collection_power": {
+        "name": "Puissance de vidage de la poussière",
+        "state": {
+          "silent": "Silencieux",
+          "normal": "Normal",
+          "strong": "Fort"
+        }
+      },
+      "worry_free_mode": {
+        "name": "Nettoyage sans souci",
+        "state": {
+          "silent": "Silencieux",
+          "deep": "Nettoyage en profondeur",
+          "standard": "Standard"
+        }
+      },
+      "mop_wash_temperature": {
+        "name": "Température de l'eau de lavage",
+        "state": {
+          "ambient": "Ambiante",
+          "warm": "Tiède",
+          "hot": "Chaude",
+          "smart": "Intelligente"
+        }
+      },
+      "map_switching": {
+        "name": "Changement de carte",
+        "state": { "manual": "Manuel", "automatic": "Automatique" }
+      },
+      "detergent_amount": {
+        "name": "Dose de détergent",
+        "state": {
+          "low": "Faible",
+          "standard": "Standard",
+          "high": "Élevée",
+          "very_high": "Très élevée"
+        }
+      }
+    },
+    "switch": {
+      "carpet_boost": { "name": "Puissance accrue sur les tapis" },
+      "carpet_avoidance": { "name": "Éviter les tapis" },
+      "show_carpets": { "name": "Afficher les tapis sur la carte" },
+      "resume_cleaning": { "name": "Reprendre un nettoyage interrompu" },
+      "automatic_mop_wash": { "name": "Lavage automatique des serpillières" },
+      "automatic_dust_collection": { "name": "Vidage automatique de la poussière" },
+      "automatic_mop_drying": { "name": "Séchage automatique des serpillières" },
+      "automatic_water_change": { "name": "Changement d'eau automatique" },
+      "use_detergent": { "name": "Utiliser le détergent" },
+      "remote_exit_dialog": { "name": "Message de sortie de la télécommande" },
+      "detergent_auto_dosing": { "name": "Dosage automatique du détergent" },
+      "detergent_low_reminder": { "name": "Rappel de détergent bas" },
+      "carpet_deep_cleaning": { "name": "Nettoyage des tapis en profondeur" },
+      "carpet_detection": { "name": "Détection des tapis" },
+      "carpets_first": { "name": "Nettoyer les tapis en premier" },
+      "edge_mopping": { "name": "Sortir la serpillière le long des bords" },
+      "alarm": { "name": "Annonces vocales" },
+      "child_lock": { "name": "Sécurité enfant" },
+      "stop_map_upload": { "name": "Arrêter l'envoi de la carte" },
+      "do_not_disturb": { "name": "Ne pas déranger" },
+      "detergent_station_dosing": { "name": "Dosage du détergent par la station" },
+      "sewage_self_cleaning": { "name": "Autonettoyage du circuit d'eaux usées" }
+    },
+    "button": {
+      "start_vacuuming": { "name": "Lancer l'aspiration" },
+      "start_mopping": { "name": "Lancer le lavage" },
+      "start_vacuum_and_mop": { "name": "Lancer l'aspiration et le lavage" },
+      "resume": { "name": "Reprendre le nettoyage" },
+      "start_mapping": { "name": "Lancer une cartographie rapide" },
+      "empty_dust_bin": { "name": "Vider le bac à poussière" },
+      "wash_mops": { "name": "Laver les serpillières" },
+      "dry_mops": { "name": "Sécher les serpillières" },
+      "leave_station": { "name": "Quitter la station" },
+      "stop_mop_wash": { "name": "Arrêter le lavage des serpillières" },
+      "stop_mop_drying": { "name": "Arrêter le séchage des serpillières" },
+      "resume_mapping": { "name": "Reprendre la cartographie" },
+      "finish_mapping": { "name": "Terminer la cartographie et rentrer" },
+      "pause_mapping": { "name": "Mettre la cartographie en pause" },
+      "return_to_wash_mops": { "name": "Rentrer laver les serpillières" },
+      "start_water_check": { "name": "Lancer la vérification du circuit d'eau" },
+      "cancel_water_check": { "name": "Annuler la vérification du circuit d'eau" },
+      "start_charging": { "name": "Lancer la charge" },
+      "identify": { "name": "Localiser le robot" },
+      "reset_mop": { "name": "Réinitialiser la durée de vie des serpillières" },
+      "clear_map": { "name": "Effacer la carte" },
+      "save_map": { "name": "Enregistrer la carte" },
+      "automatic_room_partition": { "name": "Découper les pièces automatiquement" },
+      "refresh_map_properties": { "name": "Actualiser les propriétés de la carte" },
+      "reset_main_brush": { "name": "Réinitialiser la durée de vie de la brosse principale" },
+      "reset_side_brush": { "name": "Réinitialiser la durée de vie de la brosse latérale" },
+      "reset_filter": { "name": "Réinitialiser la durée de vie du filtre" },
+      "reset_detergent": { "name": "Réinitialiser le niveau de détergent" },
+      "reset_dust_bag": { "name": "Réinitialiser la durée de vie du sac à poussière" }
+    }
+  },
+  "services": {
+    "clean_rooms": {
+      "name": "Nettoyer des pièces",
+      "description": "Nettoie des pièces à partir de leur identifiant X20 Max ou de leur nom exact.",
+      "fields": {
+        "entity_id": { "name": "Robot", "description": "Entité X20 Max ciblée." },
+        "rooms": { "name": "Pièces", "description": "Liste d'identifiants de pièce ou de noms exacts." },
+        "mode": { "name": "Mode", "description": "Mode de nettoyage (facultatif)." },
+        "suction": { "name": "Aspiration", "description": "Puissance d'aspiration (facultative)." },
+        "water_level": { "name": "Débit d'eau", "description": "Débit d'eau des serpillières (facultatif)." },
+        "passes": { "name": "Passages", "description": "Nettoyer chaque pièce 1 à 3 fois." },
+        "route": { "name": "Parcours", "description": "Parcours de nettoyage (facultatif)." }
+      }
+    },
+    "station_action": {
+      "name": "Lancer une action de la station",
+      "description": "Lance une opération de la station Omni.",
+      "fields": {
+        "entity_id": { "name": "Robot", "description": "Entité X20 Max ciblée." },
+        "action": { "name": "Action", "description": "Opération de la station à lancer." }
+      }
+    },
+    "set_dnd": {
+      "name": "Régler la plage Ne pas déranger",
+      "description": "Règle la plage horaire silencieuse du X20 Max.",
+      "fields": {
+        "entity_id": { "name": "Robot", "description": "Entité X20 Max ciblée." },
+        "start": { "name": "Début", "description": "Début de la plage silencieuse." },
+        "end": { "name": "Fin", "description": "Fin de la plage silencieuse." },
+        "enabled": { "name": "Activée", "description": "Activer la plage horaire." }
+      }
+    },
+    "set_property": {
+      "name": "Écrire une propriété MIoT brute",
+      "description": "Accès avancé à toutes les propriétés MIoT modifiables du X20 Max.",
+      "fields": {
+        "entity_id": { "name": "Robot", "description": "Entité X20 Max ciblée." },
+        "siid": { "name": "ID de service", "description": "Identifiant d'instance du service MIoT." },
+        "piid": { "name": "ID de propriété", "description": "Identifiant d'instance de la propriété MIoT." },
+        "value": { "name": "Valeur", "description": "Valeur MIoT brute." }
+      }
+    },
+    "execute_action": {
+      "name": "Exécuter une action MIoT brute",
+      "description": "Accès avancé à toutes les actions MIoT du X20 Max.",
+      "fields": {
+        "entity_id": { "name": "Robot", "description": "Entité X20 Max ciblée." },
+        "siid": { "name": "ID de service", "description": "Identifiant d'instance du service MIoT." },
+        "aiid": { "name": "ID d'action", "description": "Identifiant d'instance de l'action MIoT." },
+        "inputs": { "name": "Paramètres", "description": "Liste d'objets piid/valeur en entrée." }
+      }
+    }
+  }
+}

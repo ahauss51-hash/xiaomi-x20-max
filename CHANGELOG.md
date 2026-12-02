@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- French translation (`translations/fr.json`) of every entity, setup step,
+  error and service.
+- Texts built in code follow French too when Home Assistant is in French:
+  fault descriptions, Current location labels and notes, Station alerts
+  labels, and the label of a room without a name ("Pièce 15").
+- Maintenance blueprint: new "Français" notification language.
+
 ## 1.1.9 - 2026-10-17
 
 - Maintenance blueprint: new notification texts in Polish and English. Short

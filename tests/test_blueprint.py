@@ -214,3 +214,37 @@ async def test_robot_name_is_available_to_actions(hass, tmp_path) -> None:
     hass.states.async_set(VACUUM, "error")
     await hass.async_block_till_done()
     assert calls[0].data["title"] == "Robot"
+
+
+@pytest.mark.parametrize("language", ["fr"])
+async def test_french_texts(hass, notifications) -> None:
+    hass.states.async_set(MOPS, "18", {"remaining_hours": 12})
+    hass.states.async_set("sensor.x20_detergent", "14")
+    await hass.async_block_till_done()
+    assert [(n.data["title"], n.data["message"]) for n in notifications] == [
+        (
+            "Ménage : pièce d'usure",
+            "Serpillières du robot Stefan : il reste 18 % — environ 12 h de "
+            "fonctionnement.\nNettoyez ou remplacez la pièce, puis réinitialisez "
+            "son compteur.",
+        ),
+        (
+            "Ménage : détergent bas",
+            "Il reste 14 % de détergent pour le robot Stefan.\n"
+            "Remettez du détergent dans la station.",
+        ),
+    ]
+
+
+@pytest.mark.parametrize("language", ["fr"])
+async def test_french_station_problem(hass, notifications) -> None:
+    hass.states.async_set(STATION, "Problem", {"problem": "Codes d'erreur: 210030"})
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=2))
+    await hass.async_block_till_done()
+    assert len(notifications) == 1
+    assert notifications[0].data["title"] == "Ménage : problème de station"
+    assert notifications[0].data["message"] == (
+        "Station du robot Stefan: Codes d'erreur: 210030\n"
+        "Vérifiez la station du robot."
+    )

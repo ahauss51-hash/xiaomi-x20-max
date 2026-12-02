@@ -453,7 +453,7 @@ STATUSES: dict[int, RobotStatus] = {
 # Charging in the station turns these statuses into "docked".
 DOCKED_WHEN_CHARGING = frozenset({1, 2, 3, 9})
 
-# Fault codes (MIoT 2.3 and the 2.66 list) as (English, Polish) texts. Only
+# Fault codes (MIoT 2.3 and the 2.66 list) as (English, Polish, French) texts. Only
 # codes with a known meaning are listed; any other code is shown as a number.
 # - 210014, 210030, 320004 and 320008: shown by the Xiaomi Home app on the
 #   robot itself.
@@ -461,44 +461,78 @@ DOCKED_WHEN_CHARGING = frozenset({1, 2, 3, 9})
 #   fault names in voska/xiaomi-vacuum (custom_components/xiaomi_vacuum/xiaomi/
 #   types.py), a fork of Tasshack/dreame-vacuum, MIT License,
 #   Copyright (c) 2022 Tasshack.
-FAULT_DESCRIPTIONS: dict[int, tuple[str, str]] = {
+FAULT_DESCRIPTIONS: dict[int, tuple[str, str, str]] = {
     100010: (
         "The disposable dust bag has not been replaced for a long time",
         "Jednorazowy worek na kurz od dawna nie był wymieniany",
+        "Le sac à poussière jetable n'a pas été changé depuis longtemps",
     ),
-    210004: ("The robot is stuck", "Robot utknął"),
+    210004: (
+        "The robot is stuck",
+        "Robot utknął",
+        "Le robot est coincé",
+    ),
     210009: (
         "The robot could not return to the station",
         "Robot nie wrócił do stacji",
+        "Le robot n'a pas pu revenir à la station",
     ),
     210014: (
         "The mop pad holder has come off the robot. Attach the mop pad holder "
         "to continue",
         "Uchwyt wkładu myjącego odpadł od odkurzacza automatycznego. Zamontuj "
         "uchwyt wkładu myjącego, aby kontynuować",
+        "Le support de serpillière s'est détaché du robot. Remettez le "
+        "support de serpillière pour continuer",
     ),
     210030: (
         "Clean water tank level is low",
         "Poziom wody w zbiorniku na czystą wodę jest niski",
+        "Le niveau du réservoir d'eau propre est bas",
     ),
-    320002: ("Brush error", "Błąd szczotki"),
-    320004: ("Drive wheel blocked", "Zablokowane koło jezdne"),
+    320002: (
+        "Brush error",
+        "Błąd szczotki",
+        "Erreur de brosse",
+    ),
+    320004: (
+        "Drive wheel blocked",
+        "Zablokowane koło jezdne",
+        "Roue motrice bloquée",
+    ),
     320008: (
         "Bumper error: check that the bumper can spring back freely; "
         "something wound into the front brush can also cause it",
         "Błąd zderzaka: sprawdź, czy zderzak może się prawidłowo odbić; "
         "przyczyną może być też coś wkręconego w przednią szczotkę",
+        "Erreur de pare-chocs : vérifiez que le pare-chocs revient "
+        "librement ; un objet enroulé dans la brosse avant peut aussi "
+        "en être la cause",
     ),
-    320013: ("The mop pad holder is stuck", "Uchwyt padów mopa jest zablokowany"),
+    320013: (
+        "The mop pad holder is stuck",
+        "Uchwyt padów mopa jest zablokowany",
+        "Le support des serpillières est bloqué",
+    ),
 }
 
 
+def localize[T](language: str | None, english: T, polish: T, french: T) -> T:
+    """Pick the Polish or French text for those languages, English otherwise."""
+    language = language or ""
+    if language.startswith("pl"):
+        return polish
+    if language.startswith("fr"):
+        return french
+    return english
+
+
 def fault_description(code: int, language: str | None) -> str | None:
-    """Return the text of a known fault code in Polish or English."""
+    """Return the text of a known fault code in English, Polish or French."""
     texts = FAULT_DESCRIPTIONS.get(code)
     if texts is None:
         return None
-    return texts[1] if (language or "").startswith("pl") else texts[0]
+    return localize(language, *texts)
 
 # Every readable property used by the dedicated X20 Max entities.  The raw
 # services remain available for model properties and actions not represented

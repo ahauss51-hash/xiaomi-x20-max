@@ -10,6 +10,8 @@ blueprint:
     starts or the robot reconnects, do not send a notification.
     Polski: powiadomienia serwisowe X20 Max; język treści wybierz w polu
     "Notification language / Język powiadomień".
+    Français : notifications d'entretien du X20 Max ; choisissez la langue
+    dans le champ "Notification language / Język powiadomień".
   domain: automation
   homeassistant:
     min_version: 2024.10.0
@@ -29,6 +31,8 @@ blueprint:
               value: en
             - label: Polski
               value: pl
+            - label: Français
+              value: fr
     vacuum:
       name: Vacuum entity / Encja odkurzacza
       description: The "Control" vacuum entity of this robot.
@@ -167,16 +171,18 @@ variables:
 actions:
   - variables:
       pl: "{{ language == 'pl' }}"
+      fr: "{{ language == 'fr' }}"
+      lang_index: "{{ {'pl': 1, 'fr': 2}.get(language, 0) }}"
       item: >-
         {% set names = {
-          'detergent': ['detergent', 'detergent'],
-          'mops': ['mops', 'mopy'],
-          'filter': ['filter', 'filtr'],
-          'main_brush': ['main brush', 'szczotka główna'],
-          'side_brush': ['side brush', 'szczotka boczna'],
-          'dust_bag': ['dust bag', 'worek na kurz']
+          'detergent': ['detergent', 'detergent', 'détergent'],
+          'mops': ['mops', 'mopy', 'serpillières'],
+          'filter': ['filter', 'filtr', 'filtre'],
+          'main_brush': ['main brush', 'szczotka główna', 'brosse principale'],
+          'side_brush': ['side brush', 'szczotka boczna', 'brosse latérale'],
+          'dust_bag': ['dust bag', 'worek na kurz', 'sac à poussière']
         } %}
-        {{ names.get(trigger.id, ['robot', 'robot'])[1 if pl else 0] }}
+        {{ names.get(trigger.id, ['robot', 'robot', 'robot'])[lang_index] }}
       remaining_hours: >-
         {{ trigger.to_state.attributes.get('remaining_hours')
            if trigger.to_state is not none else none }}
@@ -187,14 +193,19 @@ actions:
       x20_robot_name: "{{ configured_robot_name }}"
       x20_title: >-
         {% set titles = {
-          'station': ['Cleaning: Station problem', 'Sprzątanie: Problem ze stacją'],
-          'vacuum_error': ['Cleaning: Robot error', 'Sprzątanie: Błąd robota'],
+          'station': ['Cleaning: Station problem', 'Sprzątanie: Problem ze stacją',
+                      'Ménage : problème de station'],
+          'vacuum_error': ['Cleaning: Robot error', 'Sprzątanie: Błąd robota',
+                           'Ménage : erreur du robot'],
           'unavailable': ['Cleaning: Robot not responding',
-                          'Sprzątanie: Robot nie odpowiada'],
-          'detergent': ['Cleaning: Low detergent', 'Sprzątanie: Mało detergentu']
+                          'Sprzątanie: Robot nie odpowiada',
+                          'Ménage : le robot ne répond pas'],
+          'detergent': ['Cleaning: Low detergent', 'Sprzątanie: Mało detergentu',
+                        'Ménage : détergent bas']
         } %}
         {{ titles.get(trigger.id, ['Cleaning: Item wear',
-                                   'Sprzątanie: Zużycie elementu'])[1 if pl else 0] }}
+                                   'Sprzątanie: Zużycie elementu',
+                                   "Ménage : pièce d'usure"])[lang_index] }}
       detail: >-
         {% set h = remaining_hours %}
         {% set hours = h not in [none, '', 'None'] %}
@@ -202,14 +213,24 @@ actions:
         {% set problem = trigger.to_state.attributes.get('problem')
            if trigger.to_state is not none else none %}
         {% if trigger.id == 'station' %}
-          {{ ('Stacja robota ' if pl else 'Station of robot ') ~ name ~ ': '
+          {{ ('Stacja robota ' if pl else 'Station du robot ' if fr
+              else 'Station of robot ') ~ name ~ ': '
              ~ (problem or station_problem) }}
         {% elif trigger.id == 'vacuum_error' %}
           {{ ('Robot ' ~ name ~ ' zgłosił błąd. ' if pl
+              else 'Le robot ' ~ name ~ ' a signalé une erreur. ' if fr
               else 'Robot ' ~ name ~ ' reported an error. ') ~ station_problem }}
         {% elif trigger.id == 'unavailable' %}
-          {{ 'Robot ' ~ name ~ (' nie odpowiada od 2 minut.' if pl
-             else ' has not responded for 2 minutes.') }}
+          {{ ('Robot ' ~ name ~ ' nie odpowiada od 2 minut.' if pl
+             else 'Le robot ' ~ name ~ ' ne répond plus depuis 2 minutes.' if fr
+             else 'Robot ' ~ name ~ ' has not responded for 2 minutes.') }}
+        {% elif trigger.id == 'detergent' and fr %}
+          {{ 'Il reste ' ~ percent ~ ' % de détergent pour le robot ' ~ name
+             ~ ((' — environ ' ~ h ~ ' h de fonctionnement') if hours else '') ~ '.' }}
+        {% elif fr %}
+          {{ (item | capitalize) ~ ' du robot ' ~ name ~ ' : il reste ' ~ percent
+             ~ ' %' ~ ((' — environ ' ~ h ~ ' h de fonctionnement') if hours else '')
+             ~ '.' }}
         {% elif trigger.id == 'detergent' and pl %}
           {{ 'Pozostało ' ~ percent ~ ' % detergentu robota ' ~ name
              ~ ((' — około ' ~ h ~ ' godz. pracy') if hours else '') ~ '.' }}
@@ -225,19 +246,26 @@ actions:
         {% endif %}
       todo: >-
         {% set texts = {
-          'station': ["Check the robot's station.", 'Sprawdź stację robota.'],
+          'station': ["Check the robot's station.", 'Sprawdź stację robota.',
+                      'Vérifiez la station du robot.'],
           'vacuum_error': ['Check the robot and the station.',
-                           'Sprawdź robota i stację.'],
+                           'Sprawdź robota i stację.',
+                           'Vérifiez le robot et la station.'],
           'unavailable': ['Check that the robot and the station have power and '
                           'network access.',
                           'Sprawdź, czy robot i stacja mają zasilanie oraz '
-                          'dostęp do sieci.'],
+                          'dostęp do sieci.',
+                          'Vérifiez que le robot et la station sont alimentés '
+                          'et connectés au réseau.'],
           'detergent': ['Refill the detergent in the station.',
-                        'Uzupełnij detergent w stacji.']
+                        'Uzupełnij detergent w stacji.',
+                        'Remettez du détergent dans la station.']
         } %}
         {{ texts.get(trigger.id, ['Clean or replace the item, then reset its '
                                   'counter.',
                                   'Wyczyść lub wymień element, a potem wyzeruj '
-                                  'jego licznik.'])[1 if pl else 0] }}
+                                  'jego licznik.',
+                                  'Nettoyez ou remplacez la pièce, puis '
+                                  'réinitialisez son compteur.'])[lang_index] }}
       x20_message: "{{ (detail | trim) ~ '\n' ~ todo }}"
   - sequence: !input notification_actions

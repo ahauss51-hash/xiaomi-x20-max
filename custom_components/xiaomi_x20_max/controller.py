@@ -38,6 +38,7 @@ from .const import (
     ActionRef,
     PropertyRef,
     fault_description,
+    localize,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -393,9 +394,14 @@ class X20MaxController:
                 room_id = int(room["id"])
             except (TypeError, ValueError):
                 continue
-            name = str(room.get("name") or f"Pokój {room_id}")
+            name = str(room.get("name") or self._room_label(room_id))
             result.append({"id": room_id, "name": name})
         return result
+
+    def _room_label(self, room_id: int) -> str:
+        """Label of a room the map gives no name (Polish label kept for English)."""
+        word = localize(self.hass.config.language, "Pokój", "Pokój", "Pièce")
+        return f"{word} {room_id}"
 
     def room_names(self) -> list[str]:
         """Return room names from the active Xiaomi map."""
@@ -415,7 +421,7 @@ class X20MaxController:
             except (TypeError, ValueError):
                 result.append(str(value))
                 continue
-            result.append(by_id.get(room_id) or f"Pokój {room_id}")
+            result.append(by_id.get(room_id) or self._room_label(room_id))
         return result
 
     def current_cleaning(self) -> dict[str, Any] | None:
@@ -472,7 +478,9 @@ class X20MaxController:
         room_id = self._extract_room_id(data)
         if room_id is not None:
             result["room_id"] = room_id
-            result["room_name"] = self.room_name_by_id().get(room_id) or f"Pokój {room_id}"
+            result["room_name"] = self.room_name_by_id().get(
+                room_id
+            ) or self._room_label(room_id)
 
         room_name = self._extract_room_name(data)
         if room_name and "room_name" not in result:

@@ -24,7 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN, PropertyRef, fault_description
+from .const import DOMAIN, PropertyRef, fault_description, localize
 from .controller import X20MaxController
 from .entity import X20MaxEntity
 
@@ -315,6 +315,17 @@ class X20MaxCurrentLocationSensor(X20MaxEntity, SensorEntity):
         "idle": "Bezczynny",
         "unknown": "Nieznane",
     }
+    _LABELS_FR = {
+        "station": "Station",
+        "station_working": "Station en marche",
+        "washing_mops": "Lavage des serpillières",
+        "returning": "Retour à la station",
+        "paused": "En pause",
+        "mapping": "Cartographie",
+        "error": "Erreur",
+        "idle": "Inactif",
+        "unknown": "Inconnue",
+    }
 
     def __init__(self, controller: X20MaxController) -> None:
         super().__init__(controller, "sensor_current_location")
@@ -325,7 +336,9 @@ class X20MaxCurrentLocationSensor(X20MaxEntity, SensorEntity):
         room_name = location.get("room_name")
         if isinstance(room_name, str) and room_name:
             return room_name
-        labels = self._LABELS_PL if self._is_polish else self._LABELS_EN
+        labels = localize(
+            self.hass.config.language, self._LABELS_EN, self._LABELS_PL, self._LABELS_FR
+        )
         return labels.get(str(location.get("location")), labels["unknown"])
 
     @property
@@ -362,31 +375,29 @@ class X20MaxCurrentLocationSensor(X20MaxEntity, SensorEntity):
             "note": self._note(location),
         }
 
-    @property
-    def _is_polish(self) -> bool:
-        return getattr(self.hass.config, "language", "en").startswith("pl")
-
     def _note(self, location: dict[str, Any]) -> str | None:
+        language = getattr(self.hass.config, "language", "en")
         source = location.get("source")
         if source == "no_exact_room_in_cloud":
-            if self._is_polish:
-                return (
-                    "Robot nie zwrócił dokładnego pokoju w danych pozycji; "
-                    "kolejka sprzątania jest dostępna w atrybutach."
-                )
-            return (
+            return localize(
+                language,
                 "The robot did not expose an exact room in its position data; "
-                "the cleaning queue is available in attributes."
+                "the cleaning queue is available in attributes.",
+                "Robot nie zwrócił dokładnego pokoju w danych pozycji; "
+                "kolejka sprzątania jest dostępna w atrybutach.",
+                "Le robot n'a pas donné de pièce exacte dans ses données de "
+                "position ; la file de nettoyage est disponible dans les "
+                "attributs.",
             )
         if source == "single_room_cleaning_task":
-            if self._is_polish:
-                return (
-                    "Pomieszczenie wynika z jedno-pokojowego zadania, a nie "
-                    "z punktu robota na mapie."
-                )
-            return (
+            return localize(
+                language,
                 "The room is inferred from a single-room task, not from the "
-                "robot point on the map."
+                "robot point on the map.",
+                "Pomieszczenie wynika z jedno-pokojowego zadania, a nie "
+                "z punktu robota na mapie.",
+                "La pièce est déduite d'une tâche sur une seule pièce, et non "
+                "de la position du robot sur la carte.",
             )
         return None
 
@@ -398,12 +409,12 @@ class X20MaxStationAlertsSensor(X20MaxEntity, SensorEntity):
     _attr_icon = "mdi:alert-circle-check-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    # (English, Polish) labels of the texts reported by the robot.
+    # (English, Polish, French) labels of the texts reported by the robot.
     _TEXT_REFS = (
-        (("Action result", "Wynik akcji"), PropertyRef(2, 67)),
-        (("Message", "Komunikat"), PropertyRef(2, 72)),
-        (("Reminder", "Przypomnienie"), PropertyRef(2, 70)),
-        (("Station status", "Stan stacji"), PropertyRef(20, 3)),
+        (("Action result", "Wynik akcji", "Résultat de l'action"), PropertyRef(2, 67)),
+        (("Message", "Komunikat", "Message"), PropertyRef(2, 72)),
+        (("Reminder", "Przypomnienie", "Rappel"), PropertyRef(2, 70)),
+        (("Station status", "Stan stacji", "État de la station"), PropertyRef(20, 3)),
     )
 
     def __init__(self, controller: X20MaxController) -> None:
@@ -411,7 +422,7 @@ class X20MaxStationAlertsSensor(X20MaxEntity, SensorEntity):
 
     def _alerts(self) -> list[str]:
         alerts: list[str] = []
-        polish = self.hass.config.language.startswith("pl")
+        language = self.hass.config.language
         raw_faults = self.controller.value_for_property(PropertyRef(2, 66))
         try:
             fault_data = (
@@ -423,15 +434,19 @@ class X20MaxStationAlertsSensor(X20MaxEntity, SensorEntity):
                 alerts.append(self._format_faults(active_faults))
         except (TypeError, ValueError, AttributeError):
             if raw_faults:
-                alerts.append(f"{'Usterka' if polish else 'Fault'}: {raw_faults}")
+                label = localize(language, "Fault", "Usterka", "Erreur")
+                alerts.append(f"{label}: {raw_faults}")
 
         water_check = self.controller.value_for_property(PropertyRef(2, 54))
         try:
             if int(water_check) == 3:
                 alerts.append(
-                    "Kontrola instalacji wodnej nie powiodła się"
-                    if polish
-                    else "Water system check failed"
+                    localize(
+                        language,
+                        "Water system check failed",
+                        "Kontrola instalacji wodnej nie powiodła się",
+                        "La vérification du circuit d'eau a échoué",
+                    )
                 )
         except (TypeError, ValueError):
             pass
@@ -442,12 +457,12 @@ class X20MaxStationAlertsSensor(X20MaxEntity, SensorEntity):
                 continue
             value = str(raw).strip()
             if value and value not in ("{}", "[]", "0"):
-                alerts.append(f"{labels[1] if polish else labels[0]}: {value}")
+                alerts.append(f"{localize(language, *labels)}: {value}")
         return alerts
 
     def _format_faults(self, faults: list[int]) -> str:
         language = self.hass.config.language
-        prefix = "Kody usterek" if language.startswith("pl") else "Fault codes"
+        prefix = localize(language, "Fault codes", "Kody usterek", "Codes d'erreur")
         values = [
             (
                 f"{code}: {description}"

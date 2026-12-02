@@ -160,6 +160,8 @@ async def test_fault_code_from_2_3_is_exposed(hass, cloud, loaded) -> None:
         ("pl", 320004, "Zablokowane koło jezdne"),
         ("pl", 210014, "Uchwyt wkładu myjącego odpadł od odkurzacza automatycznego. "
          "Zamontuj uchwyt wkładu myjącego, aby kontynuować"),
+        ("fr", 210030, "Le niveau du réservoir d'eau propre est bas"),
+        ("fr-FR", 320004, "Roue motrice bloquée"),
         ("en", 100008, "100008"),  # sprzeczne źródła: tylko numer
         ("en", 0, None),
     ],
@@ -210,14 +212,15 @@ async def test_fault_list_uses_the_same_texts(hass, cloud, loaded) -> None:
     assert hass.states.get(FAULTS).state == "320004: Drive wheel blocked, 210017"
 
 
-def test_every_known_fault_has_both_languages() -> None:
+def test_every_known_fault_has_all_languages() -> None:
     from custom_components.xiaomi_x20_max.const import FAULT_DESCRIPTIONS
 
     assert set(FAULT_DESCRIPTIONS) == {
         100010, 210004, 210009, 210014, 210030, 320002, 320004, 320008, 320013
     }
-    for english, polish in FAULT_DESCRIPTIONS.values():
-        assert english and polish and english != polish
+    for english, polish, french in FAULT_DESCRIPTIONS.values():
+        assert english and polish and french
+        assert len({english, polish, french}) == 3
 
 
 async def test_station_alert_labels_follow_language(hass, cloud, loaded) -> None:
@@ -240,3 +243,40 @@ async def test_station_alert_labels_follow_language(hass, cloud, loaded) -> None
         "Message: Wymień wodę",
         "Station status: busy",
     ]
+
+
+async def test_station_alert_labels_in_french(hass, cloud, loaded) -> None:
+    hass.config.language = "fr"
+    await refresh(
+        hass,
+        cloud,
+        loaded,
+        {
+            PropertyRef(2, 54): 3,
+            PropertyRef(2, 66): '{"fault":[210030]}',
+            PropertyRef(20, 3): "busy",
+        },
+    )
+    assert hass.states.get(ALERTS).attributes["alerts"] == [
+        "Codes d'erreur: 210030: Le niveau du réservoir d'eau propre est bas",
+        "La vérification du circuit d'eau a échoué",
+        "État de la station: busy",
+    ]
+
+
+async def test_location_labels_in_french(hass, cloud, loaded) -> None:
+    hass.config.language = "fr"
+    await refresh(
+        hass,
+        cloud,
+        loaded,
+        {PropertyRef(2, 2): 6, PropertyRef(2, 40): "", PropertyRef(3, 2): 0},
+    )
+    assert hass.states.get(LOCATION).state == "Retour à la station"
+
+
+async def test_room_without_name_in_french(hass, cloud, loaded) -> None:
+    hass.config.language = "fr"
+    rooms = {"rooms": [{"id": 15, "name": ""}]}
+    await refresh(hass, cloud, loaded, {PropertyRef(2, 16): json.dumps(rooms)})
+    assert hass.states.get(ROOMS).state == "Pièce 15"
