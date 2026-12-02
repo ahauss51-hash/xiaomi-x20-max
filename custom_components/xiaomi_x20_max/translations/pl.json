@@ -67,7 +67,8 @@
     },
     "number": {
       "volume": { "name": "Głośność komunikatów" },
-      "mop_wash_interval": { "name": "Odstęp czasowy mycia mopów" }
+      "mop_wash_interval": { "name": "Odstęp czasowy mycia mopów" },
+      "remote_turn_around_time": { "name": "Czas zawracania" }
     },
     "select": {
       "cleaning_mode": {
@@ -275,6 +276,7 @@
       "remote_forward": { "name": "Pilot: do przodu" },
       "remote_left": { "name": "Pilot: obrót w lewo" },
       "remote_right": { "name": "Pilot: obrót w prawo" },
+      "remote_turn_around": { "name": "Pilot: zawróć" },
       "remote_enter": { "name": "Włącz zdalne sterowanie" },
       "remote_exit": { "name": "Wyłącz zdalne sterowanie" }
     }

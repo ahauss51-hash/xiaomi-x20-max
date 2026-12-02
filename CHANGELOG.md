@@ -13,6 +13,9 @@
   one short step (press, 0.6 s, release) through MIoT 2.26 with the
   button-type 2.39 codes; remote mode 2.28 is entered first when no move
   was sent in the last minute. The model spec has no "backward" code.
+- Turn-around button: holds "right" for the "Turn-around time" (2.5 s by
+  default, 0.5–8 s, kept across restarts) to turn the robot about 180°.
+  Tune the time once on the robot, since its turning speed is not known.
 - Technical messages (cloud and MIoT errors, log lines, service errors)
   follow the Home Assistant language: English, Polish or French, from one
   catalog in `messages.py`. They were Polish or English before, whatever the

@@ -38,6 +38,7 @@ from .const import (
     REMOTE_EXIT,
     REMOTE_PULSE_SECONDS,
     REMOTE_SESSION_SECONDS,
+    REMOTE_TURN_AROUND_SECONDS,
     ROUTE_LEVELS,
     STATUSES,
     SUCTION_LEVELS,
@@ -140,6 +141,7 @@ class X20MaxController:
         self._online_checked = 0.0
         self._remote_lock = asyncio.Lock()
         self._remote_last: float | None = None
+        self.remote_turn_around_seconds = REMOTE_TURN_AROUND_SECONDS
 
     async def async_initialize(self) -> None:
         """Fetch the first complete snapshot and start polling."""
@@ -369,7 +371,13 @@ class X20MaxController:
         self._remote_last = None
         await self.async_action(REMOTE_EXIT)
 
-    async def async_remote_move(self, direction: str) -> None:
+    async def async_remote_turn_around(self) -> None:
+        """Turn about half a turn by holding "right" for the set time."""
+        await self.async_remote_move("right", self.remote_turn_around_seconds)
+
+    async def async_remote_move(
+        self, direction: str, hold: float | None = None
+    ) -> None:
         """Move one short step: press a direction button, then release it.
 
         Remote mode is entered first when no move was sent recently. The
@@ -383,7 +391,7 @@ class X20MaxController:
                 await self.async_remote_enter()
             await self._async_remote_button(press)
             try:
-                await asyncio.sleep(REMOTE_PULSE_SECONDS)
+                await asyncio.sleep(REMOTE_PULSE_SECONDS if hold is None else hold)
             finally:
                 await asyncio.shield(self._async_remote_button(release))
             self._remote_last = time_module.monotonic()

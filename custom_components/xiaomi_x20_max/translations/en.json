@@ -69,7 +69,8 @@
     },
     "number": {
       "volume": { "name": "Voice volume" },
-      "mop_wash_interval": { "name": "Mop wash interval" }
+      "mop_wash_interval": { "name": "Mop wash interval" },
+      "remote_turn_around_time": { "name": "Turn-around time" }
     },
     "select": {
       "cleaning_mode": {
@@ -268,6 +269,7 @@
       "remote_forward": { "name": "Remote: forward" },
       "remote_left": { "name": "Remote: turn left" },
       "remote_right": { "name": "Remote: turn right" },
+      "remote_turn_around": { "name": "Remote: turn around" },
       "remote_enter": { "name": "Start remote control" },
       "remote_exit": { "name": "Stop remote control" }
     }

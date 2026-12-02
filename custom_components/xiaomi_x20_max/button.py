@@ -39,6 +39,7 @@ async def async_setup_entry(
         async_add_entities(
             [
                 *(X20MaxRemoteMoveButton(controller, d) for d in REMOTE_DIRECTIONS),
+                X20MaxRemoteTurnAroundButton(controller),
                 X20MaxRemoteModeButton(controller, enter=True),
                 X20MaxRemoteModeButton(controller, enter=False),
             ]
@@ -83,6 +84,19 @@ class X20MaxRemoteMoveButton(X20MaxEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.controller.async_remote_move(self.direction)
+
+
+class X20MaxRemoteTurnAroundButton(X20MaxEntity, ButtonEntity):
+    """Turn the robot around (about 180°) with the remote control."""
+
+    _attr_translation_key = "remote_turn_around"
+    _attr_icon = "mdi:arrow-u-right-top"
+
+    def __init__(self, controller: X20MaxController) -> None:
+        super().__init__(controller, "button_remote_turn_around")
+
+    async def async_press(self) -> None:
+        await self.controller.async_remote_turn_around()
 
 
 class X20MaxRemoteModeButton(X20MaxEntity, ButtonEntity):

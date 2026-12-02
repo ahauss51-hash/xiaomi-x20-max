@@ -393,6 +393,11 @@ REMOTE_DIRECTIONS: dict[str, tuple[int, int]] = {
 }
 # How long a direction button is held for one step.
 REMOTE_PULSE_SECONDS = 0.6
+# A turn-around holds "right" this long by default; the time a robot needs
+# for half a turn is not in the spec, so it can be tuned with a number entity.
+REMOTE_TURN_AROUND_SECONDS = 2.5
+REMOTE_TURN_AROUND_MIN = 0.5
+REMOTE_TURN_AROUND_MAX = 8.0
 # Remote mode is entered again when no move was sent for this long.
 REMOTE_SESSION_SECONDS = 60.0
 

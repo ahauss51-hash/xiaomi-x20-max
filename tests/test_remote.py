@@ -89,3 +89,41 @@ async def test_release_is_sent_when_the_step_is_cancelled(
         await task
     await hass.async_block_till_done()
     assert cloud.actions[-1] == (DID, 2, 26, [2])
+
+
+TURN_AROUND = "button.stefan_x20_max_remote_turn_around"
+TURN_TIME = "number.stefan_x20_max_turn_around_time"
+
+
+async def test_turn_around_holds_right(hass, cloud, loaded, monkeypatch) -> None:
+    held: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        held.append(seconds)
+
+    monkeypatch.setattr(controller_module.asyncio, "sleep", fake_sleep)
+    await press(hass, TURN_AROUND)
+    assert cloud.actions == [
+        (DID, 2, 28, []),
+        (DID, 2, 26, [5]),
+        (DID, 2, 26, [6]),
+    ]
+    assert held == [controller_module.REMOTE_TURN_AROUND_SECONDS]
+
+
+async def test_turn_around_time_is_adjustable(
+    hass, cloud, loaded, monkeypatch
+) -> None:
+    assert float(hass.states.get(TURN_TIME).state) == 2.5
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": TURN_TIME, "value": 3.2}, blocking=True
+    )
+    assert float(hass.states.get(TURN_TIME).state) == 3.2
+    held: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        held.append(seconds)
+
+    monkeypatch.setattr(controller_module.asyncio, "sleep", fake_sleep)
+    await press(hass, TURN_AROUND)
+    assert held == [3.2]

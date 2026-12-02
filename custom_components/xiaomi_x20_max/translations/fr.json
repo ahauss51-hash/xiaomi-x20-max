@@ -69,7 +69,8 @@
     },
     "number": {
       "volume": { "name": "Volume de la voix" },
-      "mop_wash_interval": { "name": "Intervalle de lavage des serpillières" }
+      "mop_wash_interval": { "name": "Intervalle de lavage des serpillières" },
+      "remote_turn_around_time": { "name": "Durée du demi-tour" }
     },
     "select": {
       "cleaning_mode": {
@@ -268,6 +269,7 @@
       "remote_forward": { "name": "Télécommande : avancer" },
       "remote_left": { "name": "Télécommande : tourner à gauche" },
       "remote_right": { "name": "Télécommande : tourner à droite" },
+      "remote_turn_around": { "name": "Télécommande : demi-tour" },
       "remote_enter": { "name": "Activer la télécommande" },
       "remote_exit": { "name": "Quitter la télécommande" }
     }
