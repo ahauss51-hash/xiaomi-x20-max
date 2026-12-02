@@ -8,6 +8,11 @@
   fault descriptions, Current location labels and notes, Station alerts
   labels, and the label of a room without a name ("Pièce 15").
 - Maintenance blueprint: new "Français" notification language.
+- Remote control buttons (untested on a robot yet): forward, turn left,
+  turn right, start and stop remote control. Each press of a direction is
+  one short step (press, 0.6 s, release) through MIoT 2.26 with the
+  button-type 2.39 codes; remote mode 2.28 is entered first when no move
+  was sent in the last minute. The model spec has no "backward" code.
 
 ## 1.1.9 - 2026-10-17
 

@@ -31,6 +31,13 @@ from .const import (
     MODEL,
     MODEL_ACTIONS,
     POLL_PROPERTIES,
+    REMOTE_BUTTON_PIID,
+    REMOTE_CONTROL,
+    REMOTE_DIRECTIONS,
+    REMOTE_ENTER,
+    REMOTE_EXIT,
+    REMOTE_PULSE_SECONDS,
+    REMOTE_SESSION_SECONDS,
     ROUTE_LEVELS,
     STATUSES,
     SUCTION_LEVELS,
@@ -122,6 +129,8 @@ class X20MaxController:
         self._retry_at = 0.0
         self._online: bool | None = None
         self._online_checked = 0.0
+        self._remote_lock = asyncio.Lock()
+        self._remote_last: float | None = None
 
     async def async_initialize(self) -> None:
         """Fetch the first complete snapshot and start polling."""
@@ -332,6 +341,40 @@ class X20MaxController:
             raise X20MaxError(_action_error_message(ref, err)) from err
         self._schedule_delayed_refresh()
         return result.get("out") or []
+
+    async def async_remote_enter(self) -> None:
+        """Put the robot in remote-control mode."""
+        await self.async_action(REMOTE_ENTER)
+        self._remote_last = time_module.monotonic()
+
+    async def async_remote_exit(self) -> None:
+        """Leave remote-control mode."""
+        self._remote_last = None
+        await self.async_action(REMOTE_EXIT)
+
+    async def async_remote_move(self, direction: str) -> None:
+        """Move one short step: press a direction button, then release it.
+
+        Remote mode is entered first when no move was sent recently. The
+        release is always sent once the press went through, even if the wait
+        is cancelled, so the robot never keeps a button held.
+        """
+        press, release = REMOTE_DIRECTIONS[direction]
+        async with self._remote_lock:
+            last = self._remote_last
+            if last is None or time_module.monotonic() - last > REMOTE_SESSION_SECONDS:
+                await self.async_remote_enter()
+            await self._async_remote_button(press)
+            try:
+                await asyncio.sleep(REMOTE_PULSE_SECONDS)
+            finally:
+                await asyncio.shield(self._async_remote_button(release))
+            self._remote_last = time_module.monotonic()
+
+    async def _async_remote_button(self, code: int) -> None:
+        await self.async_action(
+            REMOTE_CONTROL, [{"piid": REMOTE_BUTTON_PIID, "value": code}]
+        )
 
     def fault_code(self) -> int | None:
         """Return the single fault code from 2.3 (0 means no fault).

@@ -377,6 +377,25 @@ BUTTON_ACTIONS: tuple[ButtonAction, ...] = (
     ButtonAction("reset_dust_bag", ActionRef(19, 1), "mdi:restart", True),
 )
 
+# Remote control (MIoT model spec of xiaomi.vacuum.d109gl): enter-remote 2.28,
+# exit-remote 2.29 and remote-control 2.26, whose input is button-type 2.39
+# (1/2 press/release up, 3/4 left, 5/6 right). The spec has no "down" code.
+# A move presses the button, waits, then releases it; through the cloud this
+# is a short step, not a continuous drive.
+REMOTE_CONTROL = ActionRef(2, 26)
+REMOTE_ENTER = ActionRef(2, 28)
+REMOTE_EXIT = ActionRef(2, 29)
+REMOTE_BUTTON_PIID = 39
+REMOTE_DIRECTIONS: dict[str, tuple[int, int]] = {
+    "forward": (1, 2),
+    "left": (3, 4),
+    "right": (5, 6),
+}
+# How long a direction button is held for one step.
+REMOTE_PULSE_SECONDS = 0.6
+# Remote mode is entered again when no move was sent for this long.
+REMOTE_SESSION_SECONDS = 60.0
+
 STATION_ACTIONS: dict[str, ActionRef] = {
     "empty": ActionRef(2, 18),
     "wash_mops": ActionRef(2, 19),
@@ -634,5 +653,8 @@ MODEL_ACTIONS: frozenset[ActionRef] = frozenset(
         ActionRef(2, 3),
         ActionRef(2, 7),
         ActionRef(2, 16),
+        REMOTE_CONTROL,
+        REMOTE_ENTER,
+        REMOTE_EXIT,
     }
 )

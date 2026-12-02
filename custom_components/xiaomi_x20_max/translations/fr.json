@@ -264,7 +264,12 @@
       "reset_side_brush": { "name": "Réinitialiser la durée de vie de la brosse latérale" },
       "reset_filter": { "name": "Réinitialiser la durée de vie du filtre" },
       "reset_detergent": { "name": "Réinitialiser le niveau de détergent" },
-      "reset_dust_bag": { "name": "Réinitialiser la durée de vie du sac à poussière" }
+      "reset_dust_bag": { "name": "Réinitialiser la durée de vie du sac à poussière" },
+      "remote_forward": { "name": "Télécommande : avancer" },
+      "remote_left": { "name": "Télécommande : tourner à gauche" },
+      "remote_right": { "name": "Télécommande : tourner à droite" },
+      "remote_enter": { "name": "Activer la télécommande" },
+      "remote_exit": { "name": "Quitter la télécommande" }
     }
   },
   "services": {

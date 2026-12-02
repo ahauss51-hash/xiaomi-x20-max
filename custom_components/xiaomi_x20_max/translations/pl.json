@@ -271,7 +271,12 @@
       "reset_side_brush": { "name": "Wyzeruj zużycie szczotki bocznej" },
       "reset_filter": { "name": "Wyzeruj zużycie filtra" },
       "reset_detergent": { "name": "Wyzeruj poziom detergentu" },
-      "reset_dust_bag": { "name": "Wyzeruj zużycie worka" }
+      "reset_dust_bag": { "name": "Wyzeruj zużycie worka" },
+      "remote_forward": { "name": "Pilot: do przodu" },
+      "remote_left": { "name": "Pilot: obrót w lewo" },
+      "remote_right": { "name": "Pilot: obrót w prawo" },
+      "remote_enter": { "name": "Włącz zdalne sterowanie" },
+      "remote_exit": { "name": "Wyłącz zdalne sterowanie" }
     }
   },
   "services": {

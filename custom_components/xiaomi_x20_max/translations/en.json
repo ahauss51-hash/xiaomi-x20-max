@@ -264,7 +264,12 @@
       "reset_side_brush": { "name": "Reset side brush life" },
       "reset_filter": { "name": "Reset filter life" },
       "reset_detergent": { "name": "Reset detergent level" },
-      "reset_dust_bag": { "name": "Reset dust bag life" }
+      "reset_dust_bag": { "name": "Reset dust bag life" },
+      "remote_forward": { "name": "Remote: forward" },
+      "remote_left": { "name": "Remote: turn left" },
+      "remote_right": { "name": "Remote: turn right" },
+      "remote_enter": { "name": "Start remote control" },
+      "remote_exit": { "name": "Stop remote control" }
     }
   },
   "services": {
